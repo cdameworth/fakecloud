@@ -6969,6 +6969,31 @@ This is a surface listing, not an implementation manifest. For fakecloud's per-s
 - `UpdateProtectionGroup`
 - `UpdateSubscription`
 
+## [ARC Region switch](@/docs/services/arc-region-switch.md)
+
+- `ApprovePlanExecutionStep`
+- `CancelPlanExecution`
+- `CreatePlan`
+- `DeletePlan`
+- `GetPlan`
+- `GetPlanEvaluationStatus`
+- `GetPlanExecution`
+- `GetPlanInRegion`
+- `ListPlanExecutionEvents`
+- `ListPlanExecutions`
+- `ListPlans`
+- `ListPlansInRegion`
+- `ListRoute53HealthChecks`
+- `ListRoute53HealthChecksInRegion`
+- `ListServiceQuotaWarnings`
+- `ListTagsForResource`
+- `StartPlanExecution`
+- `TagResource`
+- `UntagResource`
+- `UpdatePlan`
+- `UpdatePlanExecution`
+- `UpdatePlanExecutionStep`
+
 ## [Amazon Comprehend](@/docs/services/comprehend.md)
 
 - `BatchDetectDominantLanguage`
