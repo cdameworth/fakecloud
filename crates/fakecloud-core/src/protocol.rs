@@ -107,6 +107,11 @@ const REST_JSON_SERVICES: &[&str] = &[
     // target-resource-type catalogs, target-account configurations, safety
     // levers, and tags; JSON bodies). Signs as `fis`.
     "fis",
+    // Route 53 Application Recovery Controller recovery control
+    // configuration: restJson1 control plane (path-labelled `@http` URIs over
+    // clusters, control panels, routing controls, safety rules, and tags;
+    // JSON bodies). Signs as `route53-recovery-control-config`.
+    "route53-recovery-control-config",
     // AWS X-Ray: restJson1 control plane + trace data plane (fixed `@http`
     // `POST /<Op>` URIs over trace segments, the derived service graph,
     // sampling rules, groups, encryption config, and tags; JSON bodies).
@@ -810,6 +815,9 @@ pub(crate) fn parse_amz_target(target: &str) -> Option<DetectedRequest> {
         // AWS Shield / Shield Advanced: awsJson1_1. The service shape short
         // name (`AWSShield_20160616.<Operation>`) is the target prefix.
         "AWSShield_20160616" => "shield",
+        // Route 53 ARC cluster data plane (routing control states):
+        // awsJson1_0. The service shape short name is the target prefix.
+        "ToggleCustomerAPI" => "route53-recovery-cluster",
         // Amazon Comprehend (NLP): awsJson1.1. The service shape name carries the
         // dated version (`Comprehend_20171127.<Operation>`).
         "Comprehend_20171127" => "comprehend",

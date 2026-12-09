@@ -1,6 +1,6 @@
 {
-  "variants_passed": 260001,
-  "total_variants": 260001,
+  "variants_passed": 260810,
+  "total_variants": 260810,
   "per_service": {
     "ce": {
       "passed": 1787,
@@ -433,6 +433,14 @@
     "batch": {
       "passed": 1257,
       "total": 1257
+    },
+    "route53-recovery-control-config": {
+      "passed": 691,
+      "total": 691
+    },
+    "route53-recovery-cluster": {
+      "passed": 118,
+      "total": 118
     }
   }
 }

@@ -52,6 +52,7 @@ fakecloud-elasticbeanstalk = { workspace = true }
 fakecloud-efs = { workspace = true }
 fakecloud-mq = { workspace = true }
 fakecloud-fis = { workspace = true }
+fakecloud-route53-recovery = { workspace = true }
 fakecloud-kafka = { workspace = true }
 fakecloud-mwaa = { workspace = true }
 fakecloud-xray = { workspace = true }

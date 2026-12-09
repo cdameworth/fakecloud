@@ -430,5 +430,13 @@
   "timestream": {
     "repo_dir": "timestream",
     "service_name": "timestream"
+  },
+  "route53-recovery-control-config": {
+    "repo_dir": "route53-recovery-control-config",
+    "service_name": "route53-recovery-control-config"
+  },
+  "route53-recovery-cluster": {
+    "repo_dir": "route53-recovery-cluster",
+    "service_name": "route53-recovery-cluster"
   }
 }

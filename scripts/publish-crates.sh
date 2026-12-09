@@ -83,6 +83,7 @@ CRATES=(
   fakecloud-kafka            # only core/persistence/aws deps
   fakecloud-mwaa             # only core/persistence deps
   fakecloud-fis              # only core/persistence deps
+  fakecloud-route53-recovery # only core/persistence deps
   fakecloud-xray             # only core/persistence/aws deps
   fakecloud-appsync          # only core/persistence/aws deps
   fakecloud-amplify          # only core/persistence deps

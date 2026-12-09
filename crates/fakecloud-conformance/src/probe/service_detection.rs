@@ -101,6 +101,10 @@ pub(super) fn service_protocol(service_name: &str) -> Protocol {
         "shield" => Protocol::Json {
             target_prefix: "AWSShield_20160616",
         },
+        // Route 53 ARC cluster data plane: awsJson1_0.
+        "route53-recovery-cluster" => Protocol::Json {
+            target_prefix: "ToggleCustomerAPI",
+        },
         // Amazon SageMaker: awsJson1.1 (ML control plane).
         "sagemaker" => Protocol::Json {
             target_prefix: "SageMaker",
@@ -236,6 +240,8 @@ pub(super) fn service_protocol(service_name: &str) -> Protocol {
         "pipes" => Protocol::Rest,
         // AWS Fault Injection Simulator: restJson1 control plane.
         "fis" => Protocol::Rest,
+        // Route 53 ARC recovery control configuration: restJson1 control plane.
+        "route53-recovery-control-config" => Protocol::Rest,
         // RDS Data API: restJson1, runs real SQL on the backing RDS container.
         "rds-data" => Protocol::Rest,
         // Aurora DSQL: restJson1 control plane (clusters, streams, policies).

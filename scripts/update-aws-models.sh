@@ -118,6 +118,8 @@ SERVICES=(
     "support:support"
     "translate:translate"
     "fis:fis"
+    "route53-recovery-control-config:route53-recovery-control-config"
+    "route53-recovery-cluster:route53-recovery-cluster"
     "shield:shield"
     "xray:xray"
     "appsync:appsync"

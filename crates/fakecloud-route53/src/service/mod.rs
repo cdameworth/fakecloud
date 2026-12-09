@@ -139,6 +139,9 @@ pub struct Route53Service {
     /// it knows a VPC, the VPC association operations require the caller to
     /// own it, as Route 53 does.
     pub(crate) vpc_owner: Option<VpcOwnerLookup>,
+    /// Resolves a Route 53 ARC routing control's state for `RECOVERY_CONTROL`
+    /// health checks.
+    pub(crate) routing_control: Option<RoutingControlLookup>,
     pub(crate) snapshot_store: Option<Arc<dyn SnapshotStore>>,
     pub(crate) snapshot_lock: Arc<AsyncMutex<()>>,
 }
@@ -147,6 +150,12 @@ pub struct Route53Service {
 /// `None` when no EC2 VPC with that id exists (e.g. a test that only invents
 /// VPC ids for private zones).
 pub type VpcOwnerLookup = Arc<dyn Fn(&str, &str) -> Option<String> + Send + Sync>;
+
+/// Resolve whether a Route 53 ARC routing control is `On` from its
+/// `(account, routing_control_arn)`; `None` when no such routing control
+/// exists. A `RECOVERY_CONTROL` health check is healthy exactly while its
+/// routing control is `On`.
+pub type RoutingControlLookup = Arc<dyn Fn(&str, &str) -> Option<bool> + Send + Sync>;
 
 mod cidr;
 mod dnssec;
@@ -167,6 +176,7 @@ impl Route53Service {
             cloudfront_state: None,
             s3_state: None,
             vpc_owner: None,
+            routing_control: None,
             snapshot_store: None,
             snapshot_lock: Arc::new(AsyncMutex::new(())),
         }
@@ -176,6 +186,39 @@ impl Route53Service {
     pub fn with_vpc_owner_lookup(mut self, lookup: VpcOwnerLookup) -> Self {
         self.vpc_owner = Some(lookup);
         self
+    }
+
+    /// Wire the Route 53 ARC routing control lookup that drives
+    /// `RECOVERY_CONTROL` health checks.
+    pub fn with_routing_control_lookup(mut self, lookup: RoutingControlLookup) -> Self {
+        self.routing_control = Some(lookup);
+        self
+    }
+
+    /// The status a health check reports right now. A `RECOVERY_CONTROL`
+    /// check follows its routing control (`On` is healthy, `Off` unhealthy)
+    /// when the routing control lookup is wired and knows the control; every
+    /// other check reports its stored status.
+    pub(crate) fn effective_health_status(
+        &self,
+        account: &str,
+        hc: &crate::state::StoredHealthCheck,
+    ) -> crate::state::HealthCheckStatus {
+        use crate::state::HealthCheckStatus;
+        if hc.config.health_check_type != "RECOVERY_CONTROL" {
+            return hc.status;
+        }
+        let (Some(lookup), Some(arn)) = (
+            self.routing_control.as_ref(),
+            hc.config.routing_control_arn.as_deref(),
+        ) else {
+            return hc.status;
+        };
+        match lookup(account, arn) {
+            Some(true) => HealthCheckStatus::Success,
+            Some(false) => HealthCheckStatus::Failure,
+            None => hc.status,
+        }
     }
 
     /// The account that owns `vpc`, when the lookup knows it.
@@ -1501,6 +1544,51 @@ mod tests {
             body.contains("<Status>Success: HTTP Status Code 200</Status>"),
             "body: {body}"
         );
+    }
+
+    #[test]
+    fn recovery_control_health_check_follows_routing_control() {
+        let svc = svc_with_health_check("hc-arc");
+        let arn =
+            "arn:aws:route53-recovery-control::000000000000:controlpanel/cp/routingcontrol/rc";
+        {
+            let mut state = svc.state.write();
+            let hc = state
+                .accounts
+                .get_mut(DEFAULT_ACCOUNT)
+                .unwrap()
+                .health_checks
+                .get_mut("hc-arc")
+                .unwrap();
+            hc.config.health_check_type = "RECOVERY_CONTROL".to_string();
+            hc.config.routing_control_arn = Some(arn.to_string());
+        }
+        assert_eq!(
+            svc.state
+                .read()
+                .recovery_control_health_checks(DEFAULT_ACCOUNT, arn),
+            vec!["hc-arc".to_string()]
+        );
+        let on = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let flag = on.clone();
+        let svc = svc.with_routing_control_lookup(Arc::new(move |_: &str, a: &str| {
+            (a == arn).then(|| flag.load(std::sync::atomic::Ordering::SeqCst))
+        }));
+        let status = |svc: &Route53Service| {
+            let route = default_account_route(
+                &http::Method::GET,
+                "/2013-04-01/healthcheck/hc-arc/status",
+                "",
+            )
+            .unwrap();
+            let resp = svc.get_health_check_status(&route).unwrap();
+            std::str::from_utf8(resp.body.expect_bytes())
+                .unwrap()
+                .to_string()
+        };
+        assert!(status(&svc).contains("<Status>Failure"), "{}", status(&svc));
+        on.store(true, std::sync::atomic::Ordering::SeqCst);
+        assert!(status(&svc).contains("<Status>Success"), "{}", status(&svc));
     }
 
     #[test]

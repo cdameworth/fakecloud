@@ -304,7 +304,8 @@ impl Route53Service {
             .and_then(|a| a.health_checks.get(&id).cloned())
             .ok_or_else(|| no_such_health_check(&id))?;
         drop(state);
-        let status_text = render_status_line(hc.status, hc.last_failure_reason.as_deref());
+        let status = self.effective_health_status(&route.account, &hc);
+        let status_text = render_status_line(status, hc.last_failure_reason.as_deref());
         let now = rfc3339(&Utc::now());
         let mut body = String::with_capacity(512);
         body.push_str(XML_DECL);

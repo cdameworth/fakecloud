@@ -2602,6 +2602,41 @@ This is a surface listing, not an implementation manifest. For fakecloud's per-s
 - `UpdateSafetyLeverState`
 - `UpdateTargetAccountConfiguration`
 
+## [Route 53 ARC Recovery Control Config](@/docs/services/route53-recovery.md)
+
+- `CreateCluster`
+- `CreateControlPanel`
+- `CreateRoutingControl`
+- `CreateSafetyRule`
+- `DeleteCluster`
+- `DeleteControlPanel`
+- `DeleteRoutingControl`
+- `DeleteSafetyRule`
+- `DescribeCluster`
+- `DescribeControlPanel`
+- `DescribeRoutingControl`
+- `DescribeSafetyRule`
+- `GetResourcePolicy`
+- `ListAssociatedRoute53HealthChecks`
+- `ListClusters`
+- `ListControlPanels`
+- `ListRoutingControls`
+- `ListSafetyRules`
+- `ListTagsForResource`
+- `TagResource`
+- `UntagResource`
+- `UpdateCluster`
+- `UpdateControlPanel`
+- `UpdateRoutingControl`
+- `UpdateSafetyRule`
+
+## [Route 53 ARC Recovery Cluster](@/docs/services/route53-recovery.md)
+
+- `GetRoutingControlState`
+- `ListRoutingControls`
+- `UpdateRoutingControlState`
+- `UpdateRoutingControlStates`
+
 ## [AWS X-Ray](@/docs/services/xray.md)
 
 - `BatchGetTraces`

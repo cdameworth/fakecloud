@@ -1115,6 +1115,13 @@ async fn main() {
             &endpoint_url,
         ),
     ));
+    let route53_recovery_state: fakecloud_route53_recovery::SharedRoute53RecoveryState = Arc::new(
+        parking_lot::RwLock::new(fakecloud_core::multi_account::MultiAccountState::new(
+            &cli.account_id,
+            &cli.region,
+            &endpoint_url,
+        )),
+    );
     let resource_groups_tagging_state:
         fakecloud_resource_groups_tagging::SharedResourceGroupsTaggingState = Arc::new(
         parking_lot::RwLock::new(fakecloud_core::multi_account::MultiAccountState::new(
@@ -4048,6 +4055,14 @@ async fn main() {
             let ec2 = ec2_state.clone();
             Arc::new(move |vpc_id: &str, region: &str| {
                 fakecloud_ec2::vpc_lookup::vpc_owner_account(&ec2, vpc_id, region)
+            })
+        })
+        .with_routing_control_lookup({
+            // RECOVERY_CONTROL health checks follow their Route 53 ARC routing
+            // control: healthy while it is On.
+            let arc = route53_recovery_state.clone();
+            Arc::new(move |account: &str, arn: &str| {
+                fakecloud_route53_recovery::routing_control_is_on(&arc, account, arn)
             })
         });
     if let Some(store) = route53_snapshot_store.clone() {
@@ -7460,6 +7475,55 @@ async fn main() {
     }
     registry.register(Arc::new(fis_service));
 
+    // Route 53 Application Recovery Controller: the recovery control
+    // configuration API and the cluster data plane share one state.
+    let route53_recovery_snapshot_store: Option<Arc<dyn fakecloud_persistence::SnapshotStore>> =
+        if persistence_config.mode == fakecloud_persistence::StorageMode::Persistent {
+            let data_path = persistence_config
+                .data_path
+                .as_ref()
+                .expect("validated above")
+                .clone();
+            let path = reset::snapshot_store_path(&data_path, "route53-recovery");
+            let store = fakecloud_persistence::DiskSnapshotStore::new(path);
+            match fakecloud_route53_recovery::persistence::load_into(
+                &store,
+                &route53_recovery_state,
+            ) {
+                Ok(fakecloud_route53_recovery::persistence::LoadOutcome::Loaded(accounts)) => {
+                    tracing::info!(accounts, "loaded route53-recovery persistence snapshot");
+                }
+                Ok(fakecloud_route53_recovery::persistence::LoadOutcome::Empty) => {
+                    tracing::info!(
+                        "no route53-recovery persistence snapshot found; starting empty"
+                    );
+                }
+                Err(err) => fatal_exit(format_args!("{err}")),
+            }
+            Some(Arc::new(store) as Arc<dyn fakecloud_persistence::SnapshotStore>)
+        } else {
+            None
+        };
+    let mut route53_recovery =
+        fakecloud_route53_recovery::Route53Recovery::new(route53_recovery_state.clone())
+            .with_endpoint(endpoint_url.clone())
+            .with_health_check_lookup({
+                let route53 = route53_state.clone();
+                Arc::new(move |account: &str, arn: &str| {
+                    route53.read().recovery_control_health_checks(account, arn)
+                })
+            });
+    if let Some(store) = route53_recovery_snapshot_store {
+        route53_recovery = route53_recovery.with_snapshot_store(store);
+    }
+    let (route53_recovery_control_config_service, route53_recovery_cluster_service) =
+        route53_recovery.build();
+    if let Some(h) = route53_recovery_control_config_service.snapshot_hook() {
+        cfn_snapshot_hooks.insert("route53-recovery", h);
+    }
+    registry.register(Arc::new(route53_recovery_control_config_service));
+    registry.register(Arc::new(route53_recovery_cluster_service));
+
     // Resource Groups Tagging API. Reads aggregate every service's live tags
     // through a shared TagProviderRegistry, plus tags applied directly to
     // arbitrary ARNs via TagResources (stored by the service itself).
@@ -7630,6 +7694,7 @@ async fn main() {
                 elbv2: elbv2_state.clone(),
                 emr: emr_state.clone(),
                 fis: fis_state.clone(),
+                route53_recovery: route53_recovery_state.clone(),
                 glacier: glacier_state.clone(),
                 identitystore: identitystore_state.clone(),
                 iot: iot_state.clone(),

@@ -74,6 +74,8 @@ SERVICES=(
     "kafka|Amazon MSK|kafka"
     "mwaa|Amazon MWAA|mwaa"
     "fis|AWS Fault Injection Simulator|fis"
+    "route53-recovery-control-config|Route 53 ARC Recovery Control Config|route53-recovery"
+    "route53-recovery-cluster|Route 53 ARC Recovery Cluster|route53-recovery"
     "xray|AWS X-Ray|xray"
     "amplify|AWS Amplify|amplify"
     "mediaconvert|AWS Elemental MediaConvert|mediaconvert"

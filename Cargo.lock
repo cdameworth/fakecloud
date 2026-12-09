@@ -1982,6 +1982,54 @@ dependencies = [
 ]
 
 [[package]]
+name = "aws-sdk-route53recoverycluster"
+version = "1.98.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1184be2e46c9fc8cf8af2d247c9e8b4c18ef6d5d390e61039d65e232136a0a51"
+dependencies = [
+ "aws-credential-types",
+ "aws-runtime",
+ "aws-smithy-async",
+ "aws-smithy-http",
+ "aws-smithy-json",
+ "aws-smithy-observability",
+ "aws-smithy-runtime",
+ "aws-smithy-runtime-api",
+ "aws-smithy-types",
+ "aws-types",
+ "bytes",
+ "fastrand",
+ "http 0.2.12",
+ "http 1.4.0",
+ "regex-lite",
+ "tracing",
+]
+
+[[package]]
+name = "aws-sdk-route53recoverycontrolconfig"
+version = "1.99.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "115d7dc73a03f490cd6d19a495cfb7769ba35643931ce9a2f9802dffe87244bb"
+dependencies = [
+ "aws-credential-types",
+ "aws-runtime",
+ "aws-smithy-async",
+ "aws-smithy-http",
+ "aws-smithy-json",
+ "aws-smithy-observability",
+ "aws-smithy-runtime",
+ "aws-smithy-runtime-api",
+ "aws-smithy-types",
+ "aws-types",
+ "bytes",
+ "fastrand",
+ "http 0.2.12",
+ "http 1.4.0",
+ "regex-lite",
+ "tracing",
+]
+
+[[package]]
 name = "aws-sdk-route53resolver"
 version = "1.107.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4303,6 +4351,7 @@ dependencies = [
  "fakecloud-resource-groups",
  "fakecloud-resource-groups-tagging",
  "fakecloud-route53",
+ "fakecloud-route53-recovery",
  "fakecloud-route53resolver",
  "fakecloud-s3",
  "fakecloud-s3tables",
@@ -5442,6 +5491,8 @@ dependencies = [
  "aws-sdk-rds",
  "aws-sdk-rdsdata",
  "aws-sdk-route53",
+ "aws-sdk-route53recoverycluster",
+ "aws-sdk-route53recoverycontrolconfig",
  "aws-sdk-route53resolver",
  "aws-sdk-s3",
  "aws-sdk-s3control",
@@ -6563,6 +6614,26 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "fakecloud-route53-recovery"
+version = "0.52.0"
+dependencies = [
+ "async-trait",
+ "bytes",
+ "fakecloud-core",
+ "fakecloud-persistence",
+ "http 1.4.0",
+ "parking_lot",
+ "percent-encoding",
+ "regex",
+ "serde",
+ "serde_json",
  "thiserror 2.0.18",
  "tokio",
  "tracing",

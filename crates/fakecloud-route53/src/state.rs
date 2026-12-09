@@ -153,6 +153,27 @@ impl Route53Accounts {
         self.accounts.get(account_id)
     }
 
+    /// Ids of the account's `RECOVERY_CONTROL` health checks that reference a
+    /// Route 53 ARC routing control, in id order.
+    pub fn recovery_control_health_checks(
+        &self,
+        account_id: &str,
+        routing_control_arn: &str,
+    ) -> Vec<String> {
+        self.get(account_id)
+            .map(|a| {
+                a.health_checks
+                    .values()
+                    .filter(|hc| {
+                        hc.config.health_check_type == "RECOVERY_CONTROL"
+                            && hc.config.routing_control_arn.as_deref() == Some(routing_control_arn)
+                    })
+                    .map(|hc| hc.id.clone())
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
     /// Split the v1 shared bucket by owner (see [`parse_route53_snapshot`]).
     /// Entries already stored under the owning account win over legacy ones
     /// with the same key.

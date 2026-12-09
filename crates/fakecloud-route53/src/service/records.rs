@@ -302,7 +302,10 @@ impl Route53Service {
         let zone = account
             .and_then(|a| a.hosted_zones.get(&zone_id).cloned())
             .ok_or_else(|| no_such_hosted_zone(&zone_id))?;
-        let health_checks = account.map(|a| a.health_checks.clone()).unwrap_or_default();
+        let mut health_checks = account.map(|a| a.health_checks.clone()).unwrap_or_default();
+        for hc in health_checks.values_mut() {
+            hc.status = self.effective_health_status(&req.account_id, hc);
+        }
         // Capture DNSSEC + query-logging context while we still hold
         // the read guard so we can drop it before doing any work that
         // re-enters state (or cross-calls into fakecloud-logs).
