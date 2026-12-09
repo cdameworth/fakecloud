@@ -1,15 +1,15 @@
 +++
 title = "AWS Service Coverage & API Conformance"
-description = "fakecloud provides 100% API conformance across 7,729 operations. Explore our supported AWS services for local development."
+description = "fakecloud provides 100% API conformance across 7,904 operations. Explore our supported AWS services for local development."
 template = "page.html"
 +++
 
-fakecloud provides 100% API conformance across 7,729 operations. Unlike mocks, fakecloud is built against official AWS Smithy models to ensure wire-protocol compatibility and deterministic behavior for local development.
+fakecloud provides 100% API conformance across 7,904 operations. Unlike mocks, fakecloud is built against official AWS Smithy models to ensure wire-protocol compatibility and deterministic behavior for local development.
 
 ## Coverage Summary
-- **Total Services**: 107
-- **Total Operations**: 7,729
-- **Conformance Engine**: 260,001 Smithy-based test variants
+- **Total Services**: 108
+- **Total Operations**: 7,904
+- **Conformance Engine**: 266,108 Smithy-based test variants
 - **Startup Time**: ~300ms
 
 ## Supported Services
@@ -45,6 +45,7 @@ fakecloud provides 100% API conformance across 7,729 operations. Unlike mocks, f
 ### AI & Machine Learning
 - **Bedrock**: 222 operations across 4 APIs (Bedrock 108, Bedrock Runtime 11, Bedrock Agent 72, Bedrock Agent Runtime 31). Guardrails, Model Customization, Provisioned Throughput, Agents, Knowledge Bases.
 - **Bedrock Runtime**: Deterministic `InvokeModel`, `InvokeModelWithResponseStream`, and `Converse` APIs (echo / configurable-response mode; no real inference).
+- **Bedrock AgentCore Control**: 175 operations (complete). Agent runtimes with versions and a `DEFAULT` endpoint, gateways and targets, memories and strategies, browsers, code interpreters, credential providers and the token vault, workload identities, evaluators, policy engines, registries with approval, harnesses, datasets, payments, tags and resource policies, with persistence. No agents are hosted, so the AgentCore data plane is not implemented.
 
 ### Messaging & Integration
 - **SQS**: 23 operations. Standard and FIFO queues, Dead Letter Queues (DLQ).

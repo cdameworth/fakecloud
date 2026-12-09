@@ -132,6 +132,7 @@ SERVICES=(
     "glue|Glue|glue"
     "emr|EMR (Elastic MapReduce)|emr"
     "textract|AWS Textract|textract"
+    "bedrock-agentcore-control|Amazon Bedrock AgentCore Control|bedrock-agentcore-control"
     "transcribe|Amazon Transcribe|transcribe"
     "translate|Amazon Translate|translate"
     "shield|Shield (Shield Advanced)|shield"

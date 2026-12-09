@@ -462,6 +462,13 @@ async fn dispatch_inner(
             },
             None => detected,
         }
+    } else if detected.service == "bedrock-agentcore"
+        && !is_agentcore_data_plane_path(&parts.method, parts.uri.path())
+    {
+        protocol::DetectedRequest {
+            service: "bedrock-agentcore-control".to_string(),
+            ..detected
+        }
     } else {
         detected
     };
@@ -3691,6 +3698,43 @@ fn names_bedrock_session(label: &str) -> bool {
     decoded.starts_with("arn:") && decoded.contains(":bedrock:") && decoded.contains(":session/")
 }
 
+/// Whether a `bedrock-agentcore`-scoped request is for the AgentCore data
+/// plane (invocations, tool sessions, memory events, ...). The control plane
+/// (`bedrock-agentcore-control`) and the data plane share the signing name
+/// and some path prefixes, so the split is by path shape.
+fn is_agentcore_data_plane_path(method: &http::Method, path: &str) -> bool {
+    let segs: Vec<&str> = path.trim_start_matches('/').split('/').collect();
+    match segs.as_slice() {
+        ["ab-tests" | "agentinsights" | "evaluations" | "recommendations" | "registry-records"
+        | "web-search", ..] => true,
+        ["browser-profiles", _, "save", ..] => true,
+        ["browsers", _, "sessions", ..] | ["capacity-providers", _, "sessions", ..] => true,
+        ["code-interpreters", _, "sessions" | "tools", ..] => true,
+        ["datasets", _, "generations", ..] => true,
+        ["harnesses", "invoke"] => *method == http::Method::POST,
+        ["identities", op, ..] => {
+            matches!(
+                *op,
+                "CompleteResourceTokenAuth" | "api-key" | "oauth2" | "payment"
+            ) || op.starts_with("GetWorkloadAccessToken")
+        }
+        ["memories", _, rest, ..] => matches!(
+            *rest,
+            "memoryRecords"
+                | "events"
+                | "actor"
+                | "actors"
+                | "memoryRecord"
+                | "ingest"
+                | "extractionJobs"
+                | "retrieve"
+        ),
+        ["payments", seg, ..] => !matches!(*seg, "managers" | "managers-list"),
+        ["runtimes", _, "invocations" | "commands" | "stopruntimesession", ..] => true,
+        _ => false,
+    }
+}
+
 /// Which Bedrock Agents handler a `bedrock`-scoped request belongs to:
 /// `bedrock-agent-runtime` or `bedrock-agent` for their path families, `None`
 /// for any other Bedrock (bedrock-runtime / control plane) path. Runtime and
@@ -3921,6 +3965,52 @@ mod tests {
             "{body}"
         );
         assert!(body.contains("<Detail/>"), "{body}");
+    }
+
+    #[test]
+    fn agentcore_paths_split_between_data_and_control_plane() {
+        use http::Method;
+        for (method, path) in [
+            (Method::POST, "/runtimes/my_agent-abcdefghij/invocations"),
+            (Method::PUT, "/browsers/aws.browser.v1/sessions/start"),
+            (
+                Method::POST,
+                "/code-interpreters/aws.codeinterpreter.v1/tools/invoke",
+            ),
+            (Method::POST, "/memories/mem-abcdefghij/events"),
+            (Method::POST, "/identities/GetWorkloadAccessTokenForJWT"),
+            (Method::POST, "/identities/oauth2/token"),
+            (Method::POST, "/harnesses/invoke"),
+            (Method::POST, "/payments/sessions"),
+        ] {
+            assert!(
+                is_agentcore_data_plane_path(&method, path),
+                "{method} {path}"
+            );
+        }
+        for (method, path) in [
+            (Method::PUT, "/runtimes/"),
+            (Method::GET, "/runtimes/my_agent-abcdefghij/"),
+            (
+                Method::POST,
+                "/runtimes/my_agent-abcdefghij/runtime-endpoints/",
+            ),
+            (Method::PUT, "/browsers"),
+            (Method::GET, "/memories/mem-abcdefghij/details"),
+            (Method::POST, "/identities/CreateOauth2CredentialProvider"),
+            (Method::POST, "/harnesses"),
+            (Method::POST, "/payments/managers"),
+            (Method::POST, "/payments/managers-list"),
+            (
+                Method::GET,
+                "/tags/arn%3Aaws%3Abedrock-agentcore%3Aus-east-1%3A123456789012%3Aregistry%2Fabc",
+            ),
+        ] {
+            assert!(
+                !is_agentcore_data_plane_path(&method, path),
+                "{method} {path}"
+            );
+        }
     }
 
     #[test]

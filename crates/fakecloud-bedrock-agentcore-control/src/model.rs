@@ -69,7 +69,6 @@ impl Member {
 
 #[derive(Debug, Clone)]
 pub struct Shape {
-    pub id: String,
     pub kind: Kind,
     pub members: Vec<Member>,
     pub list_member: Option<String>,
@@ -91,11 +90,14 @@ pub enum Segment {
     Label(String),
 }
 
+/// A matched operation, its decoded labels and how many literal segments
+/// matched (more literals is a more specific route).
+type RouteMatch<'a> = (&'a Operation, Vec<(String, String)>, usize);
+
 #[derive(Debug, Clone)]
 pub struct Operation {
     pub name: String,
     pub method: String,
-    pub uri: String,
     pub segments: Vec<Segment>,
     pub code: u16,
     pub input: Option<String>,
@@ -222,7 +224,6 @@ impl Model {
                         name: short(id),
                         segments: parse_segments(&uri),
                         method,
-                        uri,
                         code,
                         input: target("input"),
                         output: target("output"),
@@ -277,7 +278,6 @@ impl Model {
             shapes.insert(
                 id.clone(),
                 Shape {
-                    id: id.clone(),
                     kind,
                     members,
                     list_member: s
@@ -316,7 +316,6 @@ impl Model {
             return Some(s.clone());
         }
         prelude(id).map(|kind| Shape {
-            id: id.to_string(),
             kind,
             members: Vec::new(),
             list_member: None,
@@ -346,7 +345,7 @@ impl Model {
         method: &str,
         segments: &[String],
     ) -> Option<(&Operation, Vec<(String, String)>)> {
-        let mut best: Option<(&Operation, Vec<(String, String)>, usize)> = None;
+        let mut best: Option<RouteMatch> = None;
         for op in &self.operations {
             if !op.method.eq_ignore_ascii_case(method) || op.segments.len() != segments.len() {
                 continue;

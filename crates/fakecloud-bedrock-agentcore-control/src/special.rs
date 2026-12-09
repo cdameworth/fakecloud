@@ -9,6 +9,8 @@ use crate::kinds::{generate_id, spec_for, specs};
 use crate::project::now;
 use crate::state::RegionState;
 
+/// The operations `run` handles.
+#[cfg_attr(not(test), allow(dead_code))]
 pub const OPERATIONS: &[&str] = &[
     "TagResource",
     "UntagResource",

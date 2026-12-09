@@ -48,6 +48,22 @@ impl AgentCoreControlService {
         self
     }
 
+    /// A hook that writes this service's snapshot, for callers (such as
+    /// CloudFormation) that change its state outside `handle`.
+    pub fn snapshot_hook(&self) -> Option<fakecloud_persistence::SnapshotHook> {
+        let store = self.snapshot_store.clone()?;
+        let state = self.state.clone();
+        let lock = self.snapshot_lock.clone();
+        Some(Arc::new(move || {
+            let state = state.clone();
+            let store = store.clone();
+            let lock = lock.clone();
+            Box::pin(async move {
+                crate::persistence::save_snapshot(&state, Some(store), &lock).await;
+            })
+        }))
+    }
+
     async fn save(&self) {
         crate::persistence::save_snapshot(
             &self.state,

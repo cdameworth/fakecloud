@@ -113,6 +113,7 @@ SERVICES=(
     "mwaa:mwaa"
     "emr:emr"
     "textract:textract"
+    "bedrock-agentcore-control:bedrock-agentcore-control"
     "transcribe:transcribe"
     "comprehend:comprehend"
     "support:support"

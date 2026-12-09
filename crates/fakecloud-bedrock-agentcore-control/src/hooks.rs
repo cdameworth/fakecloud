@@ -3,9 +3,8 @@
 
 use serde_json::{json, Map, Value};
 
-use crate::engine::{arn_for, decorate, find, ready_status, touch, Ctx, Fail, Result};
+use crate::engine::{arn_for, decorate, ready_status, touch, Ctx, Fail, Result};
 use crate::kinds::{random_alnum, spec_for, Spec};
-use crate::model::model;
 use crate::project::{now, project};
 use crate::state::RegionState;
 
@@ -406,7 +405,7 @@ pub fn on_create(
             set_default(record, "credentialProviderConfigurations", json!([]));
             obj(record).insert("lastSynchronizedAt".into(), now());
         }
-        "harness" => harness_environment(ctx, record, &id, &name),
+        "harness" => harness_environment(ctx, record, &name),
         "memory" => {
             let strategies: Vec<Value> = record
                 .get("memoryStrategies")
@@ -456,7 +455,7 @@ pub fn on_create(
     Ok(())
 }
 
-fn harness_environment(ctx: &Ctx, record: &mut Value, id: &str, name: &str) {
+fn harness_environment(ctx: &Ctx, record: &mut Value, name: &str) {
     let requested = record
         .get("environment")
         .and_then(|e| e.get("agentCoreRuntimeEnvironment"))
@@ -491,7 +490,6 @@ fn harness_environment(ctx: &Ctx, record: &mut Value, id: &str, name: &str) {
     ] {
         set_default(record, k, v);
     }
-    let _ = id;
 }
 
 /// Resources a create brings with it.
@@ -624,12 +622,12 @@ pub fn seed(region: &str, account: &str, state: &mut RegionState) {
     state
         .table_mut("__meta")
         .insert("seeded".into(), json!(true));
-    let mut put = |state: &mut RegionState,
-                   kind: &str,
-                   id: &str,
-                   arn: String,
-                   name: Option<&str>,
-                   extra: Value| {
+    let put = |state: &mut RegionState,
+               kind: &str,
+               id: &str,
+               arn: String,
+               name: Option<&str>,
+               extra: Value| {
         let spec = spec_for(kind);
         let mut rec = json!({
             "__key": id, "__id": id, "__arn": arn, "__seq": state.next_seq(),
@@ -681,8 +679,6 @@ pub fn seed(region: &str, account: &str, state: &mut RegionState) {
         None,
         json!({"enablementStatus": "DISABLED"}),
     );
-    let _ = model();
-    let _ = find;
 }
 
 const BUILTIN_EVALUATORS: &[(&str, &str)] = &[

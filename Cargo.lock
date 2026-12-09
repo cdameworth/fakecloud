@@ -686,6 +686,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "aws-sdk-bedrockagentcorecontrol"
+version = "1.54.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9f4f5a0f9e2304ff0d842379c071ff6a5876195be837efaa46231d858eabf748"
+dependencies = [
+ "aws-credential-types",
+ "aws-runtime",
+ "aws-smithy-async",
+ "aws-smithy-http",
+ "aws-smithy-json",
+ "aws-smithy-observability",
+ "aws-smithy-runtime",
+ "aws-smithy-runtime-api",
+ "aws-smithy-types",
+ "aws-types",
+ "bytes",
+ "fastrand",
+ "http 0.2.12",
+ "http 1.4.0",
+ "regex-lite",
+ "tracing",
+]
+
+[[package]]
 name = "aws-sdk-bedrockagentruntime"
 version = "1.125.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4238,6 +4262,7 @@ dependencies = [
  "fakecloud-bedrock",
  "fakecloud-bedrock-agent",
  "fakecloud-bedrock-agent-runtime",
+ "fakecloud-bedrock-agentcore-control",
  "fakecloud-ce",
  "fakecloud-cloudcontrol",
  "fakecloud-cloudformation",
@@ -5416,6 +5441,7 @@ dependencies = [
  "aws-sdk-batch",
  "aws-sdk-bedrock",
  "aws-sdk-bedrockagent",
+ "aws-sdk-bedrockagentcorecontrol",
  "aws-sdk-bedrockagentruntime",
  "aws-sdk-bedrockruntime",
  "aws-sdk-cloudformation",

@@ -231,6 +231,7 @@ pub(super) fn service_protocol(service_name: &str) -> Protocol {
         "bedrock-runtime" => Protocol::Rest,
         "bedrock-agent" => Protocol::Rest,
         "bedrock-agent-runtime" => Protocol::Rest,
+        "bedrock-agentcore-control" => Protocol::Rest,
         "scheduler" => Protocol::Rest,
         // EventBridge Pipes: restJson1 control plane (@http traits + JSON bodies).
         "pipes" => Protocol::Rest,

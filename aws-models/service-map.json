@@ -211,6 +211,10 @@
     "repo_dir": "textract",
     "service_name": "textract"
   },
+  "bedrock-agentcore-control": {
+    "repo_dir": "bedrock-agentcore-control",
+    "service_name": "bedrock-agentcore-control"
+  },
   "organizations": {
     "repo_dir": "organizations",
     "service_name": "organizations"

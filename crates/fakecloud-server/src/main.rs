@@ -900,6 +900,14 @@ async fn main() {
             &endpoint_url,
         )),
     );
+    let bedrock_agentcore_control_state: fakecloud_bedrock_agentcore_control::SharedAgentCoreControlState =
+        Arc::new(parking_lot::RwLock::new(
+            fakecloud_core::multi_account::MultiAccountState::new(
+                &cli.account_id,
+                &cli.region,
+                &endpoint_url,
+            ),
+        ));
     let comprehend_state: fakecloud_comprehend::SharedComprehendState = Arc::new(
         parking_lot::RwLock::new(fakecloud_core::multi_account::MultiAccountState::new(
             &cli.account_id,
@@ -4494,6 +4502,55 @@ async fn main() {
         cfn_snapshot_hooks.insert("textract", h);
     }
     registry.register(Arc::new(textract_service));
+    // Amazon Bedrock AgentCore control plane (bedrock-agentcore-control):
+    // restJson1 agent runtimes and endpoints, gateways and targets, memories,
+    // browsers, code interpreters, credential providers, evaluators, policy
+    // engines, registries and more. Hosting agents, invoking them and the data
+    // plane are honest gaps; the API surface, validation, lifecycles and
+    // persistence are real.
+    let bedrock_agentcore_control_snapshot_store: Option<
+        Arc<dyn fakecloud_persistence::SnapshotStore>,
+    > = if persistence_config.mode == fakecloud_persistence::StorageMode::Persistent {
+        let data_path = persistence_config
+            .data_path
+            .as_ref()
+            .expect("validated above")
+            .clone();
+        let path = reset::snapshot_store_path(&data_path, "bedrock-agentcore-control");
+        let store = fakecloud_persistence::DiskSnapshotStore::new(path);
+        match fakecloud_bedrock_agentcore_control::persistence::load_into(
+            &store,
+            &bedrock_agentcore_control_state,
+        ) {
+            Ok(fakecloud_bedrock_agentcore_control::persistence::LoadOutcome::Loaded(accounts)) => {
+                tracing::info!(
+                    accounts,
+                    "loaded bedrock-agentcore-control persistence snapshot"
+                );
+            }
+            Ok(fakecloud_bedrock_agentcore_control::persistence::LoadOutcome::Empty) => {
+                tracing::info!(
+                    "no bedrock-agentcore-control persistence snapshot found; starting empty"
+                );
+            }
+            Err(err) => fatal_exit(format_args!("{err}")),
+        }
+        Some(Arc::new(store) as Arc<dyn fakecloud_persistence::SnapshotStore>)
+    } else {
+        None
+    };
+    let mut bedrock_agentcore_control_service =
+        fakecloud_bedrock_agentcore_control::AgentCoreControlService::new(
+            bedrock_agentcore_control_state.clone(),
+        );
+    if let Some(store) = bedrock_agentcore_control_snapshot_store {
+        bedrock_agentcore_control_service =
+            bedrock_agentcore_control_service.with_snapshot_store(store);
+    }
+    if let Some(h) = bedrock_agentcore_control_service.snapshot_hook() {
+        cfn_snapshot_hooks.insert("bedrock-agentcore-control", h);
+    }
+    registry.register(Arc::new(bedrock_agentcore_control_service));
     // Amazon Transcribe (transcribe): awsJson1.1 speech-to-text control plane
     // (transcription / medical-transcription / call-analytics / medical-scribe
     // jobs, custom + medical vocabularies, vocabulary filters, custom language
@@ -7665,6 +7722,7 @@ async fn main() {
                 support: support_state.clone(),
                 swf: swf_state.clone(),
                 textract: textract_state.clone(),
+                bedrock_agentcore_control: bedrock_agentcore_control_state.clone(),
                 timestream: timestream_state.clone(),
                 transcribe: transcribe_state.clone(),
                 transfer: transfer_state.clone(),

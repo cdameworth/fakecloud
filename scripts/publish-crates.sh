@@ -119,6 +119,7 @@ CRATES=(
   fakecloud-codeartifact      # only core/persistence/aws deps
   fakecloud-emr               # only core/persistence/aws deps
   fakecloud-textract          # only core/persistence/aws deps
+  fakecloud-bedrock-agentcore-control # only core/persistence/aws deps
   fakecloud-transcribe          # only core/persistence/aws deps
   fakecloud-translate           # only core/persistence/aws deps
   fakecloud-shield              # only core/persistence/aws deps

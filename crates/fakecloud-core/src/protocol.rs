@@ -57,6 +57,10 @@ const REST_JSON_SERVICES: &[&str] = &[
     "bedrock",
     "bedrock-agent",
     "bedrock-agent-runtime",
+    // Amazon Bedrock AgentCore: both the control plane and the data plane
+    // sign as `bedrock-agentcore`; dispatch splits them by path.
+    "bedrock-agentcore",
+    "bedrock-agentcore-control",
     "scheduler",
     "batch",
     "pipes",
