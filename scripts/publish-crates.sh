@@ -122,6 +122,7 @@ CRATES=(
   fakecloud-transcribe          # only core/persistence/aws deps
   fakecloud-translate           # only core/persistence/aws deps
   fakecloud-shield              # only core/persistence/aws deps
+  fakecloud-arc-region-switch   # only core/persistence/aws deps
   fakecloud-comprehend             # only core/persistence/aws deps
   fakecloud-swf                    # only core/persistence/aws deps
   fakecloud-timestream             # only core/persistence/aws deps

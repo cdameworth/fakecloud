@@ -135,6 +135,7 @@ SERVICES=(
     "transcribe|Amazon Transcribe|transcribe"
     "translate|Amazon Translate|translate"
     "shield|Shield (Shield Advanced)|shield"
+    "arc-region-switch|ARC Region switch|arc-region-switch"
     "comprehend|Amazon Comprehend|comprehend"
     "swf|Amazon SWF (Simple Workflow Service)|swf"
     "timestream|Amazon Timestream (Write + Query)|timestream"

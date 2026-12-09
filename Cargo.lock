@@ -541,6 +541,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "aws-sdk-arcregionswitch"
+version = "1.23.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6ae53e8c3bc0b40a2343e2952bfe79d5e1a4a55486965dfce191eb6b4d8a425a"
+dependencies = [
+ "aws-credential-types",
+ "aws-runtime",
+ "aws-smithy-async",
+ "aws-smithy-cbor",
+ "aws-smithy-http",
+ "aws-smithy-json",
+ "aws-smithy-observability",
+ "aws-smithy-runtime",
+ "aws-smithy-runtime-api",
+ "aws-smithy-types",
+ "aws-types",
+ "fastrand",
+ "http 0.2.12",
+ "http 1.4.0",
+ "regex-lite",
+ "tracing",
+]
+
+[[package]]
 name = "aws-sdk-athena"
 version = "1.104.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4230,6 +4254,7 @@ dependencies = [
  "fakecloud-appconfig",
  "fakecloud-application-autoscaling",
  "fakecloud-appsync",
+ "fakecloud-arc-region-switch",
  "fakecloud-athena",
  "fakecloud-autoscaling",
  "fakecloud-aws",
@@ -4557,6 +4582,28 @@ dependencies = [
  "parking_lot",
  "percent-encoding",
  "rand 0.8.5",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "fakecloud-arc-region-switch"
+version = "0.52.0"
+dependencies = [
+ "async-trait",
+ "bytes",
+ "chrono",
+ "fakecloud-aws",
+ "fakecloud-core",
+ "fakecloud-persistence",
+ "http 1.4.0",
+ "parking_lot",
+ "rand 0.8.5",
+ "regex",
  "serde",
  "serde_json",
  "thiserror 2.0.18",
@@ -5389,6 +5436,7 @@ dependencies = [
  "aws-sdk-apigatewayv2",
  "aws-sdk-applicationautoscaling",
  "aws-sdk-appsync",
+ "aws-sdk-arcregionswitch",
  "aws-sdk-athena",
  "aws-sdk-autoscaling",
  "aws-sdk-batch",

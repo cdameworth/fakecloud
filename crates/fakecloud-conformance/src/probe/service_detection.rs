@@ -101,6 +101,10 @@ pub(super) fn service_protocol(service_name: &str) -> Protocol {
         "shield" => Protocol::Json {
             target_prefix: "AWSShield_20160616",
         },
+        // AWS ARC Region switch: awsJson1_0 (also rpcv2Cbor).
+        "arc-region-switch" => Protocol::Json {
+            target_prefix: "ArcRegionSwitch",
+        },
         // Amazon SageMaker: awsJson1.1 (ML control plane).
         "sagemaker" => Protocol::Json {
             target_prefix: "SageMaker",

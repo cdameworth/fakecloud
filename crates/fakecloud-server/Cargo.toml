@@ -101,6 +101,7 @@ fakecloud-translate = { workspace = true }
 fakecloud-swf = { workspace = true }
 fakecloud-timestream = { workspace = true }
 fakecloud-shield = { workspace = true }
+fakecloud-arc-region-switch = { workspace = true }
 fakecloud-comprehend = { workspace = true }
 fakecloud-servicequotas = { workspace = true }
 fakecloud-support = { workspace = true }

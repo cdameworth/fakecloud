@@ -63,6 +63,7 @@ pub(crate) struct ResetServiceStates {
     pub amplify: fakecloud_amplify::SharedAmplifyState,
     pub appconfig: fakecloud_appconfig::SharedAppConfigState,
     pub appsync: fakecloud_appsync::SharedAppSyncState,
+    pub arc_region_switch: fakecloud_arc_region_switch::SharedArcRegionSwitchState,
     pub autoscaling: fakecloud_autoscaling::SharedAutoScalingState,
     pub backup: fakecloud_backup::SharedBackupState,
     pub batch: fakecloud_batch::SharedBatchState,
@@ -153,6 +154,11 @@ pub(crate) fn reset_services(s: ResetServiceStates) -> Vec<ServiceReset> {
         ServiceReset::multi_account(&["amplify"], "amplify", s.amplify),
         ServiceReset::multi_account(&["appconfig"], "appconfig", s.appconfig),
         ServiceReset::multi_account(&["appsync"], "appsync", s.appsync),
+        ServiceReset::multi_account(
+            &["arc-region-switch"],
+            "arc-region-switch",
+            s.arc_region_switch,
+        ),
         ServiceReset::multi_account(&["backup"], "backup", s.backup),
         ServiceReset::multi_account(&["ce"], "ce", s.ce),
         ServiceReset::multi_account(
@@ -643,6 +649,7 @@ impl ResetServiceStates {
             amplify: ma(),
             appconfig: ma(),
             appsync: ma(),
+            arc_region_switch: ma(),
             autoscaling: Arc::default(),
             backup: ma(),
             batch: Arc::default(),

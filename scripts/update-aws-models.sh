@@ -119,6 +119,7 @@ SERVICES=(
     "translate:translate"
     "fis:fis"
     "shield:shield"
+    "arc-region-switch:arc-region-switch"
     "xray:xray"
     "appsync:appsync"
     "swf:swf"

@@ -518,6 +518,13 @@ pub(super) fn service_common_errors(service_name: &str) -> &'static [&'static st
         // returns it for the probes' out-of-bounds synthetic inputs on those
         // ops too. A handler returning it ran correctly.
         "shield" => &["InvalidParameterException"],
+        // AWS ARC Region switch returns `ValidationException` for a request
+        // that breaks the model's constraints, on every operation, although
+        // the Smithy model declares no such error shape. Operations with no
+        // declared errors (`CreatePlan`, `ListPlans`) also return it for a
+        // plan that fails semantic checks (duplicate Regions, a missing
+        // primary Region, a step whose configuration doesn't match its type).
+        "arc-region-switch" => &["ValidationException"],
         // Amazon SageMaker's Smithy model declares only four error shapes in
         // total (`ResourceNotFound`, `ResourceInUse`, `ResourceLimitExceeded`,
         // `ConflictException`) and enumerates them on only a subset of ops --

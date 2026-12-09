@@ -411,6 +411,10 @@
     "repo_dir": "shield",
     "service_name": "shield"
   },
+  "arc-region-switch": {
+    "repo_dir": "arc-region-switch",
+    "service_name": "arc-region-switch"
+  },
   "comprehend": {
     "repo_dir": "comprehend",
     "service_name": "comprehend"

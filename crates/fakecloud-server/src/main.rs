@@ -961,6 +961,13 @@ async fn main() {
             &endpoint_url,
         )),
     );
+    let arc_region_switch_state: fakecloud_arc_region_switch::SharedArcRegionSwitchState = Arc::new(
+        parking_lot::RwLock::new(fakecloud_core::multi_account::MultiAccountState::new(
+            &cli.account_id,
+            &cli.region,
+            &endpoint_url,
+        )),
+    );
     let shield_state: fakecloud_shield::SharedShieldState = Arc::new(parking_lot::RwLock::new(
         fakecloud_core::multi_account::MultiAccountState::new(
             &cli.account_id,
@@ -4674,6 +4681,50 @@ async fn main() {
         cfn_snapshot_hooks.insert("shield", h);
     }
     registry.register(Arc::new(shield_service));
+
+    // ARC Region switch: plans, evaluation and tags, plus plan executions that
+    // run in the background. CustomActionLambda steps invoke their function
+    // through the Lambda delivery when one is wired.
+    let arc_region_switch_snapshot_store: Option<Arc<dyn fakecloud_persistence::SnapshotStore>> =
+        if persistence_config.mode == fakecloud_persistence::StorageMode::Persistent {
+            let data_path = persistence_config
+                .data_path
+                .as_ref()
+                .expect("validated above")
+                .clone();
+            let path = reset::snapshot_store_path(&data_path, "arc-region-switch");
+            let store = fakecloud_persistence::DiskSnapshotStore::new(path);
+            match fakecloud_arc_region_switch::persistence::load_into(
+                &store,
+                &arc_region_switch_state,
+            ) {
+                Ok(fakecloud_arc_region_switch::persistence::LoadOutcome::Loaded(accounts)) => {
+                    tracing::info!(accounts, "loaded arc-region-switch persistence snapshot");
+                }
+                Ok(fakecloud_arc_region_switch::persistence::LoadOutcome::Empty) => {
+                    tracing::info!(
+                        "no arc-region-switch persistence snapshot found; starting empty"
+                    );
+                }
+                Err(err) => fatal_exit(format_args!("{err}")),
+            }
+            Some(Arc::new(store) as Arc<dyn fakecloud_persistence::SnapshotStore>)
+        } else {
+            None
+        };
+    let mut arc_region_switch_service =
+        fakecloud_arc_region_switch::ArcRegionSwitchService::new(arc_region_switch_state.clone());
+    if let Some(ref ld) = lambda_delivery {
+        arc_region_switch_service = arc_region_switch_service
+            .with_delivery(Arc::new(DeliveryBus::new().with_lambda(ld.clone())));
+    }
+    if let Some(store) = arc_region_switch_snapshot_store {
+        arc_region_switch_service = arc_region_switch_service.with_snapshot_store(store);
+    }
+    if let Some(h) = arc_region_switch_service.snapshot_hook() {
+        cfn_snapshot_hooks.insert("arc-region-switch", h);
+    }
+    registry.register(Arc::new(arc_region_switch_service));
     // Amazon Comprehend (comprehend): awsJson1.1 NLP control + inference plane
     // (synchronous + batch detection, nine async analysis-job families, custom
     // document classifiers + entity recognizers, endpoints, flywheels +
@@ -7608,6 +7659,7 @@ async fn main() {
                 amplify: amplify_state.clone(),
                 appconfig: appconfig_state.clone(),
                 appsync: appsync_state.clone(),
+                arc_region_switch: arc_region_switch_state.clone(),
                 autoscaling: autoscaling_state.clone(),
                 backup: backup_state.clone(),
                 batch: batch_state.clone(),
