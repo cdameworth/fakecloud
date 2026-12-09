@@ -259,6 +259,34 @@ pub struct Cluster {
     /// Whether deletion protection is enabled, echoed back when set.
     #[serde(default)]
     pub deletion_protection: Option<bool>,
+    /// The real Kubernetes data plane behind the cluster, when fakecloud runs
+    /// one (`FAKECLOUD_EKS_DATA_PLANE`). `None` for a control-plane-only
+    /// cluster.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_plane: Option<ClusterDataPlane>,
+}
+
+/// How a cluster's Kubernetes data plane is set up.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ClusterDataPlane {
+    /// Names the cluster's containers and data volume; unique per cluster
+    /// incarnation, so a same-name recreate never reuses them.
+    pub incarnation: String,
+    /// The secret nodes join the cluster with.
+    pub node_token: String,
+    /// `https://host:port` the API server serves on, once it is up. Reported
+    /// as the cluster's `endpoint` in place of the AWS-format one.
+    #[serde(default)]
+    pub endpoint: Option<String>,
+    /// The IAM principal that created the cluster.
+    #[serde(default)]
+    pub creator_arn: Option<String>,
+    /// `accessConfig.bootstrapClusterCreatorAdminPermissions` (default true):
+    /// whether the creator is a cluster admin.
+    pub bootstrap_creator_admin: bool,
+    /// Why the API server failed to start, when it did.
+    #[serde(default)]
+    pub error: Option<String>,
 }
 
 /// The `accessConfig` a cluster reports when none was supplied at create time:

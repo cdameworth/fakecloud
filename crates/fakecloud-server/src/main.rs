@@ -6389,6 +6389,29 @@ async fn main() {
     if let Some(h) = eks_service.snapshot_hook() {
         cfn_snapshot_hooks.insert("eks", h);
     }
+    // Opt-in Kubernetes data plane: a k3s API server per cluster and k3s
+    // agents per node group (FAKECLOUD_EKS_DATA_PLANE=1).
+    let eks_data_plane =
+        fakecloud_eks::dataplane::EksDataPlane::from_env(bound_addr.port()).map(Arc::new);
+    if let Some(ref rt) = eks_data_plane {
+        tracing::info!(
+            cli = rt.cli_name(),
+            "EKS Kubernetes data plane enabled via container runtime"
+        );
+        eks_service = eks_service.with_data_plane(
+            rt.clone(),
+            Some(
+                fakecloud_iam::credential_resolver::IamCredentialResolver::shared(
+                    iam_state.clone(),
+                ),
+            ),
+            cli.verify_sigv4,
+        );
+    }
+    let eks_kubernetes = eks_service.kubernetes();
+    if let Some(ref k) = eks_kubernetes {
+        k.recover();
+    }
     registry.register(Arc::new(eks_service));
 
     // Amazon S3 Glacier: vaults, archives (real bytes + tree hash), multipart
@@ -8105,6 +8128,32 @@ async fn main() {
                 move || {
                     let ctx = ctx.clone();
                     async move { axum::Json(ctx.credentials().to_container_json()) }
+                }
+            }),
+        )
+        .route(
+            // An EKS cluster API server's token-review webhook: maps an
+            // `aws eks get-token` bearer token to a Kubernetes user.
+            "/_fakecloud/eks/authenticate/{account}/{region}/{cluster}",
+            axum::routing::post({
+                let kube = eks_kubernetes.clone();
+                move |axum::extract::Path((account, region, cluster)): axum::extract::Path<(
+                    String,
+                    String,
+                    String,
+                )>,
+                      body: axum::body::Bytes| {
+                    let kube = kube.clone();
+                    async move {
+                        match kube {
+                            Some(k) => axum::Json(
+                                k.authenticate(&account, &region, &cluster, &body).await,
+                            ),
+                            None => axum::Json(
+                                fakecloud_eks::dataplane::auth::token_review_response(None),
+                            ),
+                        }
+                    }
                 }
             }),
         )
@@ -13269,6 +13318,9 @@ async fn main() {
         rt.stop_all().await;
     }
     if let Some(rt) = kafka_runtime {
+        rt.stop_all().await;
+    }
+    if let Some(rt) = eks_data_plane {
         rt.stop_all().await;
     }
     if let Some(rt) = opensearch_runtime {

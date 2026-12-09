@@ -3,6 +3,7 @@
 pub(crate) mod addon_catalog;
 pub mod addon_pod_identity;
 pub mod cluster_sg;
+pub mod dataplane;
 pub(crate) mod eks_helpers;
 pub mod nodegroup_asg;
 pub mod persistence;

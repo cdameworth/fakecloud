@@ -214,6 +214,7 @@ impl ResourceProvisioner {
             remote_network_config: props.get("RemoteNetworkConfig").cloned(),
             control_plane_scaling_config: props.get("ControlPlaneScalingConfig").cloned(),
             deletion_protection: props.get("DeletionProtection").and_then(|v| v.as_bool()),
+            data_plane: None,
         };
         let cluster_security_group_id = cluster.resources_vpc_config["clusterSecurityGroupId"]
             .as_str()

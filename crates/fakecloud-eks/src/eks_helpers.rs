@@ -619,6 +619,18 @@ pub(crate) fn build_logging(req: Option<&Value>) -> Value {
     })
 }
 
+/// `health.issues`: why the cluster's API server isn't running, if it isn't.
+fn cluster_health_issues(c: &Cluster) -> Value {
+    match c.data_plane.as_ref().and_then(|d| d.error.as_deref()) {
+        Some(err) => json!([{
+            "code": "ClusterUnreachable",
+            "message": err,
+            "resourceIds": [c.name],
+        }]),
+        None => json!([]),
+    }
+}
+
 pub(crate) fn cluster_json(c: &Cluster, id: &str) -> Value {
     // Real AWS scopes the OIDC issuer host to the cluster's region:
     // `https://oidc.eks.<region>.amazonaws.com/id/<ID>`. Tooling (eksctl IRSA,
@@ -637,7 +649,13 @@ pub(crate) fn cluster_json(c: &Cluster, id: &str) -> Value {
         "arn": c.arn,
         "createdAt": timestamp_to_number(c.created_at),
         "version": c.version,
-        "endpoint": c.endpoint,
+        // A cluster with a running data plane reports where its API server
+        // actually serves.
+        "endpoint": c
+            .data_plane
+            .as_ref()
+            .and_then(|d| d.endpoint.clone())
+            .unwrap_or_else(|| c.endpoint.clone()),
         "roleArn": c.role_arn,
         "resourcesVpcConfig": c.resources_vpc_config,
         "kubernetesNetworkConfig": c.kubernetes_network_config,
@@ -654,7 +672,7 @@ pub(crate) fn cluster_json(c: &Cluster, id: &str) -> Value {
         "certificateAuthority": { "data": c.certificate_authority_data },
         "platformVersion": c.platform_version,
         "tags": c.tags,
-        "health": { "issues": [] },
+        "health": { "issues": cluster_health_issues(c) },
         "accessConfig": c.access_config,
         "upgradePolicy": c.upgrade_policy,
     });

@@ -126,6 +126,18 @@ pub struct EksService {
     autoscaling_state: Option<fakecloud_autoscaling::SharedAutoScalingState>,
     /// Persists Auto Scaling after a node group's group changes.
     autoscaling_snapshot_hook: Option<SnapshotHook>,
+    /// The Kubernetes data plane runtime, when fakecloud runs one.
+    data_plane: Option<Arc<crate::dataplane::EksDataPlane>>,
+    /// Resolves the access keys in cluster sign-in tokens.
+    credential_resolver: Option<Arc<dyn fakecloud_core::auth::CredentialResolver>>,
+    /// Whether cluster sign-in checks token signatures (`--verify-sigv4`).
+    verify_sigv4: bool,
+}
+
+/// What a delete removed that the data plane still has to clean up.
+enum DataPlaneGone {
+    Cluster(crate::dataplane::DeletedCluster),
+    Nodegroup { arn: String },
 }
 
 enum PathArgs {
@@ -162,7 +174,38 @@ impl EksService {
             ec2_snapshot_hook: None,
             autoscaling_state: None,
             autoscaling_snapshot_hook: None,
+            data_plane: None,
+            credential_resolver: None,
+            verify_sigv4: false,
         }
+    }
+
+    /// Back clusters with a real Kubernetes data plane. `resolver` and
+    /// `verify_sigv4` decide how cluster sign-in tokens are checked, as for
+    /// every other fakecloud API.
+    pub fn with_data_plane(
+        mut self,
+        runtime: Arc<crate::dataplane::EksDataPlane>,
+        resolver: Option<Arc<dyn fakecloud_core::auth::CredentialResolver>>,
+        verify_sigv4: bool,
+    ) -> Self {
+        self.data_plane = Some(runtime);
+        self.credential_resolver = resolver;
+        self.verify_sigv4 = verify_sigv4;
+        self
+    }
+
+    /// The data plane handle: answers the clusters' sign-in webhook and
+    /// restarts persisted clusters. `None` without a data plane.
+    pub fn kubernetes(&self) -> Option<crate::dataplane::EksKubernetes> {
+        Some(crate::dataplane::EksKubernetes {
+            state: self.state.clone(),
+            snapshot_store: self.snapshot_store.clone(),
+            snapshot_lock: self.snapshot_lock.clone(),
+            runtime: self.data_plane.clone()?,
+            resolver: self.credential_resolver.clone(),
+            verify_sigv4: self.verify_sigv4,
+        })
     }
 
     pub fn with_autoscaling_state(
@@ -574,6 +617,87 @@ impl EksService {
         }
     }
 
+    /// Data-plane facts a delete removes from state, read before it runs.
+    fn data_plane_before(
+        &self,
+        action: &str,
+        args: &PathArgs,
+        req: &AwsRequest,
+    ) -> Option<DataPlaneGone> {
+        self.data_plane.as_ref()?;
+        let accounts = self.state.read();
+        let state = accounts.get(&req.account_id)?;
+        match (action, args) {
+            ("DeleteCluster", PathArgs::Name(n)) => {
+                let dp = state.clusters.get(n)?.data_plane.as_ref()?;
+                Some(DataPlaneGone::Cluster(crate::dataplane::DeletedCluster {
+                    incarnation: dp.incarnation.clone(),
+                }))
+            }
+            ("DeleteNodegroup", PathArgs::ClusterChild { cluster, name }) => {
+                let ng = state.nodegroups.get(cluster)?.get(name)?;
+                Some(DataPlaneGone::Nodegroup {
+                    arn: ng.arn.clone(),
+                })
+            }
+            _ => None,
+        }
+    }
+
+    /// Keep the data plane in step with a successful control-plane change.
+    fn data_plane_after(
+        &self,
+        action: &str,
+        args: &PathArgs,
+        req: &AwsRequest,
+        gone: Option<DataPlaneGone>,
+    ) {
+        let Some(kube) = self.kubernetes() else {
+            return;
+        };
+        let account = req.account_id.as_str();
+        match (action, args, gone) {
+            ("CreateCluster", _, _) => {
+                let body: Value = serde_json::from_slice(&req.body).unwrap_or_default();
+                if let Some(name) = body.get("name").and_then(Value::as_str) {
+                    kube.cluster_created(account, name);
+                }
+            }
+            ("DeleteCluster", _, Some(DataPlaneGone::Cluster(deleted))) => {
+                kube.cluster_deleted(deleted);
+            }
+            ("CreateNodegroup", PathArgs::Cluster(c), _) => {
+                let body: Value = serde_json::from_slice(&req.body).unwrap_or_default();
+                if let Some(name) = body.get("nodegroupName").and_then(Value::as_str) {
+                    kube.nodegroup_changed(account, c, name);
+                }
+            }
+            (
+                "UpdateNodegroupConfig" | "UpdateNodegroupVersion",
+                PathArgs::ClusterChild { cluster, name },
+                _,
+            ) => kube.nodegroup_changed(account, cluster, name),
+            (
+                "DeleteNodegroup",
+                PathArgs::ClusterChild { cluster, name },
+                Some(DataPlaneGone::Nodegroup { arn }),
+            ) => kube.nodegroup_deleted(account, cluster, &arn, name),
+            (
+                "CreateAccessEntry"
+                | "DeleteAccessEntry"
+                | "UpdateAccessEntry"
+                | "AssociateAccessPolicy"
+                | "DisassociateAccessPolicy",
+                PathArgs::Cluster(c)
+                | PathArgs::ClusterChild { cluster: c, .. }
+                | PathArgs::AccessPolicyChild { cluster: c, .. },
+                _,
+            )
+            | ("UpdateClusterConfig", PathArgs::Name(c), _) => kube.access_changed(account, c),
+            _ => {}
+        }
+    }
+
     fn create_cluster(&self, req: &AwsRequest) -> Result<AwsResponse, AwsServiceError> {
         let body: Value = serde_json::from_slice(&req.body).unwrap_or_default();
 
@@ -633,7 +757,7 @@ impl EksService {
                 Value::String(network.cluster_security_group_id);
         }
 
-        let cluster = Cluster {
+        let mut cluster = Cluster {
             name: name.clone(),
             arn: arn.clone(),
             version,
@@ -666,7 +790,17 @@ impl EksService {
             remote_network_config: body.get("remoteNetworkConfig").cloned(),
             control_plane_scaling_config: body.get("controlPlaneScalingConfig").cloned(),
             deletion_protection: body.get("deletionProtection").and_then(|v| v.as_bool()),
+            data_plane: None,
         };
+        if self.data_plane.is_some() {
+            cluster.data_plane = Some(crate::dataplane::control::new_cluster_data_plane(
+                &cluster.arn,
+                &cluster.created_at,
+                req.principal.as_ref(),
+                &account_id,
+                body.get("accessConfig"),
+            ));
+        }
 
         let out = cluster_json(&cluster, &id);
         // Every EKS cluster ships with an EKS-created CA already signing.
@@ -700,8 +834,9 @@ impl EksService {
             .get_mut(name)
             .ok_or_else(not_found_cluster(name))?;
         // Lazily settle CREATING -> ACTIVE on first describe, mirroring the
-        // eventual-consistency of the real control plane.
-        if cluster.status == "CREATING" {
+        // eventual-consistency of the real control plane. A cluster with a
+        // data plane turns ACTIVE once its API server serves.
+        if cluster.status == "CREATING" && cluster.data_plane.is_none() {
             cluster.status = "ACTIVE".to_string();
         }
         let id = arn_cluster_id(&cluster.endpoint);
@@ -1237,12 +1372,17 @@ impl EksService {
         if !state.clusters.contains_key(cluster_name) {
             return Err(not_found_cluster(cluster_name)());
         }
+        let has_data_plane = state
+            .clusters
+            .get(cluster_name)
+            .is_some_and(|c| c.data_plane.is_some());
         let ng = state
             .nodegroups
             .get_mut(cluster_name)
             .and_then(|m| m.get_mut(name))
             .ok_or_else(not_found_nodegroup(name))?;
-        if ng.status == "CREATING" {
+        // With a data plane the node group turns ACTIVE once its nodes are.
+        if ng.status == "CREATING" && !has_data_plane {
             ng.status = "ACTIVE".to_string();
         }
         Ok(AwsResponse::json(
@@ -3001,6 +3141,7 @@ impl EksService {
             remote_network_config: None,
             control_plane_scaling_config: None,
             deletion_protection: None,
+            data_plane: None,
         };
         let out = connected_cluster_json(&cluster, &id);
         state.clusters.insert(name, cluster);
@@ -3823,6 +3964,8 @@ impl AwsService for EksService {
                 | "DescribeEksAnywhereSubscription"
         );
 
+        let deleting = self.data_plane_before(action, &args, &req);
+
         let result = match (action, &args) {
             ("CreateCluster", _) => self.create_cluster(&req),
             ("ListClusters", _) => self.list_clusters(&req),
@@ -3984,6 +4127,7 @@ impl AwsService for EksService {
 
         if mutates && matches!(result.as_ref(), Ok(resp) if resp.status.is_success()) {
             self.save_snapshot().await;
+            self.data_plane_after(action, &args, &req, deleting);
             // CreateCluster / DeleteCluster also create / delete the cluster
             // security group in EC2.
             if matches!(action, "CreateCluster" | "DeleteCluster") {
