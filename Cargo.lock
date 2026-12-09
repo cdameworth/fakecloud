@@ -4739,6 +4739,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "fakecloud-bedrock-agentcore-control"
+version = "0.52.0"
+dependencies = [
+ "async-trait",
+ "bytes",
+ "chrono",
+ "fakecloud-aws",
+ "fakecloud-core",
+ "fakecloud-persistence",
+ "http 1.4.0",
+ "parking_lot",
+ "rand 0.8.5",
+ "regex",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "fakecloud-ce"
 version = "0.52.0"
 dependencies = [
