@@ -60,6 +60,7 @@ impl ServiceReset {
 /// [`ResetState`] field, plus the runtimes their reset tears down.
 pub(crate) struct ResetServiceStates {
     pub account: fakecloud_account::SharedAccountState,
+    pub controltower: fakecloud_controltower::SharedControlTowerState,
     pub amplify: fakecloud_amplify::SharedAmplifyState,
     pub appconfig: fakecloud_appconfig::SharedAppConfigState,
     pub appsync: fakecloud_appsync::SharedAppSyncState,
@@ -150,6 +151,7 @@ macro_rules! accounts_map_reset {
 pub(crate) fn reset_services(s: ResetServiceStates) -> Vec<ServiceReset> {
     let mut services = vec![
         ServiceReset::multi_account(&["account"], "account", s.account),
+        ServiceReset::multi_account(&["controltower"], "controltower", s.controltower),
         ServiceReset::multi_account(&["amplify"], "amplify", s.amplify),
         ServiceReset::multi_account(&["appconfig"], "appconfig", s.appconfig),
         ServiceReset::multi_account(&["appsync"], "appsync", s.appsync),
@@ -640,6 +642,7 @@ impl ResetServiceStates {
         }
         Self {
             account: ma(),
+            controltower: ma(),
             amplify: ma(),
             appconfig: ma(),
             appsync: ma(),

@@ -93,6 +93,7 @@ SERVICES=(
     "appconfigdata|AWS AppConfig Data|appconfig"
     "servicediscovery|Cloud Map|servicediscovery"
     "account|Account Management|account"
+    "controltower|AWS Control Tower|controltower"
     "identitystore|IAM Identity Center Identity Store|identitystore"
     "ssoadmin|IAM Identity Center SSO Admin|ssoadmin"
     "verifiedpermissions|Verified Permissions|verifiedpermissions"

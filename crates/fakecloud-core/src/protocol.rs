@@ -80,6 +80,7 @@ const REST_JSON_SERVICES: &[&str] = &[
     // URL path version prefix.
     "es",
     "account",
+    "controltower",
     // AWS AppConfig control plane + AppConfig Data plane both sign as
     // `appconfig` and speak restJson1; one service handles both, splitting on
     // the URL path (control `/applications/...` vs data `/configuration...`).

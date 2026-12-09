@@ -1008,6 +1008,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "aws-sdk-controltower"
+version = "1.106.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "10285eab619b8253b02010b1160763467e10542238be41e05a5c9ee0cb76949f"
+dependencies = [
+ "aws-credential-types",
+ "aws-runtime",
+ "aws-smithy-async",
+ "aws-smithy-http",
+ "aws-smithy-json",
+ "aws-smithy-observability",
+ "aws-smithy-runtime",
+ "aws-smithy-runtime-api",
+ "aws-smithy-types",
+ "aws-types",
+ "bytes",
+ "fastrand",
+ "http 0.2.12",
+ "http 1.4.0",
+ "regex-lite",
+ "tracing",
+]
+
+[[package]]
 name = "aws-sdk-docdb"
 version = "1.105.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4253,6 +4277,7 @@ dependencies = [
  "fakecloud-cognito",
  "fakecloud-comprehend",
  "fakecloud-config",
+ "fakecloud-controltower",
  "fakecloud-core",
  "fakecloud-dms",
  "fakecloud-docdb",
@@ -5258,6 +5283,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "fakecloud-controltower"
+version = "0.52.0"
+dependencies = [
+ "async-trait",
+ "bytes",
+ "chrono",
+ "fakecloud-core",
+ "fakecloud-organizations",
+ "fakecloud-persistence",
+ "http 1.4.0",
+ "parking_lot",
+ "percent-encoding",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "fakecloud-core"
 version = "0.52.0"
 dependencies = [
@@ -5406,6 +5452,7 @@ dependencies = [
  "aws-sdk-cognitoidentity",
  "aws-sdk-cognitoidentityprovider",
  "aws-sdk-comprehend",
+ "aws-sdk-controltower",
  "aws-sdk-docdb",
  "aws-sdk-dynamodb",
  "aws-sdk-dynamodbstreams",

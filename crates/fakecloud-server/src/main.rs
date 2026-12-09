@@ -745,6 +745,13 @@ async fn main() {
             &endpoint_url,
         ),
     ));
+    let controltower_state: fakecloud_controltower::SharedControlTowerState = Arc::new(
+        parking_lot::RwLock::new(fakecloud_core::multi_account::MultiAccountState::new(
+            &cli.account_id,
+            &cli.region,
+            &endpoint_url,
+        )),
+    );
     let identitystore_state: fakecloud_identitystore::SharedIdentityStoreState = Arc::new(
         parking_lot::RwLock::new(fakecloud_core::multi_account::MultiAccountState::new(
             &cli.account_id,
@@ -5949,6 +5956,46 @@ async fn main() {
     }
     registry.register(Arc::new(account_service));
 
+    // AWS Control Tower control plane. It acts on the caller's organization
+    // (landing zone OUs, shared-account placement, trusted access), so it
+    // reuses the hook that persists Organizations and notifies its
+    // membership observers after an out-of-band change.
+    let controltower_snapshot_store: Option<Arc<dyn fakecloud_persistence::SnapshotStore>> =
+        if persistence_config.mode == fakecloud_persistence::StorageMode::Persistent {
+            let data_path = persistence_config
+                .data_path
+                .as_ref()
+                .expect("validated above")
+                .clone();
+            let path = reset::snapshot_store_path(&data_path, "controltower");
+            let store = fakecloud_persistence::DiskSnapshotStore::new(path);
+            match fakecloud_controltower::persistence::load_into(&store, &controltower_state) {
+                Ok(fakecloud_controltower::persistence::LoadOutcome::Loaded(accounts)) => {
+                    tracing::info!(accounts, "loaded controltower persistence snapshot");
+                }
+                Ok(fakecloud_controltower::persistence::LoadOutcome::Empty) => {
+                    tracing::info!("no controltower persistence snapshot found; starting empty");
+                }
+                Err(err) => fatal_exit(format_args!("{err}")),
+            }
+            Some(Arc::new(store) as Arc<dyn fakecloud_persistence::SnapshotStore>)
+        } else {
+            None
+        };
+    let mut controltower_service =
+        fakecloud_controltower::ControlTowerService::new(controltower_state.clone())
+            .with_organizations(
+                organizations_state.clone(),
+                cfn_snapshot_hooks.get("organizations").cloned(),
+            );
+    if let Some(store) = controltower_snapshot_store {
+        controltower_service = controltower_service.with_snapshot_store(store);
+    }
+    if let Some(h) = controltower_service.snapshot_hook() {
+        reset_only_hooks.insert("controltower", h);
+    }
+    registry.register(Arc::new(controltower_service));
+
     // IAM Identity Center Identity Store control plane.
     let identitystore_snapshot_store: Option<Arc<dyn fakecloud_persistence::SnapshotStore>> =
         if persistence_config.mode == fakecloud_persistence::StorageMode::Persistent {
@@ -7606,6 +7653,7 @@ async fn main() {
             reset::reset_services(reset::ResetServiceStates {
                 account: account_state.clone(),
                 amplify: amplify_state.clone(),
+                controltower: controltower_state.clone(),
                 appconfig: appconfig_state.clone(),
                 appsync: appsync_state.clone(),
                 autoscaling: autoscaling_state.clone(),

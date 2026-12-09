@@ -244,6 +244,7 @@ pub(super) fn service_protocol(service_name: &str) -> Protocol {
         "resource-groups" => Protocol::Rest,
         // Account Management: restJson1 control plane (contacts, regions, email).
         "account" => Protocol::Rest,
+        "controltower" => Protocol::Rest,
         // AWS AppConfig control plane + AppConfig Data plane: both restJson1,
         // both sign as `appconfig`. Two probe ids so each model-service's
         // operation set is exercised; the server normalizes the

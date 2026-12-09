@@ -76,6 +76,7 @@ fakecloud-elbv2 = { workspace = true }
 fakecloud-cloudfront = { workspace = true }
 fakecloud-route53 = { workspace = true }
 fakecloud-account = { workspace = true }
+fakecloud-controltower = { workspace = true }
 fakecloud-identitystore = { workspace = true }
 fakecloud-ssoadmin = { workspace = true }
 fakecloud-verifiedpermissions = { workspace = true }

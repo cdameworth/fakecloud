@@ -127,6 +127,7 @@ CRATES=(
   fakecloud-timestream             # only core/persistence/aws deps
   fakecloud-support             # only core/persistence/aws deps
   fakecloud-servicequotas       # depends on organizations
+  fakecloud-controltower        # depends on organizations
   fakecloud-kinesis
   fakecloud-scheduler
   fakecloud-bedrock

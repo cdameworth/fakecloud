@@ -21,6 +21,7 @@ cd repo
 # Service mapping: our_name:repo_dir
 SERVICES=(
     "account:account"
+    "controltower:controltower"
     "amplify:amplify"
     "mediaconvert:mediaconvert"
     "serverlessrepo:serverlessapplicationrepository"

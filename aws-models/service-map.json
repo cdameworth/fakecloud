@@ -3,6 +3,10 @@
     "repo_dir": "account",
     "service_name": "account"
   },
+  "controltower": {
+    "repo_dir": "controltower",
+    "service_name": "controltower"
+  },
   "config": {
     "repo_dir": "config-service",
     "service_name": "config"

@@ -4216,6 +4216,37 @@ This is a surface listing, not an implementation manifest. For fakecloud's per-s
 - `StartPrimaryEmailUpdate`
 - `VerifyPhoneNumber`
 
+## [AWS Control Tower](@/docs/services/controltower.md)
+
+- `CreateLandingZone`
+- `DeleteLandingZone`
+- `DisableBaseline`
+- `DisableControl`
+- `EnableBaseline`
+- `EnableControl`
+- `GetBaseline`
+- `GetBaselineOperation`
+- `GetControlOperation`
+- `GetEnabledBaseline`
+- `GetEnabledControl`
+- `GetLandingZone`
+- `GetLandingZoneOperation`
+- `ListBaselines`
+- `ListControlOperations`
+- `ListEnabledBaselines`
+- `ListEnabledControls`
+- `ListLandingZoneOperations`
+- `ListLandingZones`
+- `ListTagsForResource`
+- `ResetEnabledBaseline`
+- `ResetEnabledControl`
+- `ResetLandingZone`
+- `TagResource`
+- `UntagResource`
+- `UpdateEnabledBaseline`
+- `UpdateEnabledControl`
+- `UpdateLandingZone`
+
 ## [IAM Identity Center Identity Store](@/docs/services/identitystore.md)
 
 - `CreateGroup`

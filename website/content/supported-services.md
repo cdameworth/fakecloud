@@ -1,15 +1,15 @@
 +++
 title = "AWS Service Coverage & API Conformance"
-description = "fakecloud provides 100% API conformance across 7,729 operations. Explore our supported AWS services for local development."
+description = "fakecloud provides 100% API conformance across 7,757 operations. Explore our supported AWS services for local development."
 template = "page.html"
 +++
 
-fakecloud provides 100% API conformance across 7,729 operations. Unlike mocks, fakecloud is built against official AWS Smithy models to ensure wire-protocol compatibility and deterministic behavior for local development.
+fakecloud provides 100% API conformance across 7,757 operations. Unlike mocks, fakecloud is built against official AWS Smithy models to ensure wire-protocol compatibility and deterministic behavior for local development.
 
 ## Coverage Summary
-- **Total Services**: 107
-- **Total Operations**: 7,729
-- **Conformance Engine**: 260,001 Smithy-based test variants
+- **Total Services**: 108
+- **Total Operations**: 7,757
+- **Conformance Engine**: 260,815 Smithy-based test variants
 - **Startup Time**: ~300ms
 
 ## Supported Services
@@ -57,6 +57,7 @@ fakecloud provides 100% API conformance across 7,729 operations. Unlike mocks, f
 - **Elasticsearch Service**: 51 operations (complete). The legacy Amazon Elasticsearch Service (`es`, API version 2015-01-01), exposed over the SAME shared domain store as OpenSearch Service — a domain created through either API is one entity, surfaced here via the `ElasticsearchDomainStatus` shape. Domains, packages, VPC endpoints, cross-cluster search connections, reserved instances, tags, and catalogues, with persistence. Elasticsearch 6.x/7.x domains run a real single-node `elasticsearch-oss` cluster the same way.
 - **Cloud Map**: 30 operations (complete). Full AWS Cloud Map (`servicediscovery`) control plane + discovery API: HTTP/public-DNS/private-DNS namespaces, services (DnsConfig/HealthCheck + attributes), instance register/deregister/get/list + health status, `DiscoverInstances`/`DiscoverInstancesRevision` lookup, and tagging — driven by the async operation model (mutations return an `OperationId` that settles `SUCCESS` on `GetOperation`); persisted.
 - **Account Management**: 18 operations (complete). Full AWS Account control plane: alternate contacts (BILLING/OPERATIONS/SECURITY), primary contact information, account information + name, GovCloud account pairing, primary-email management (start/accept OTP flow), and Region opt-in control (ListRegions, GetRegionOptStatus, Enable/DisableRegion with `ENABLING` -> `ENABLED` settle-on-read over the real opt-in-region catalogue). Honors the optional `AccountId` member so an organization's management account can act on a member; persisted.
+- **Control Tower**: 28 operations (complete). AWS Control Tower control plane wired to fakecloud Organizations: landing zones (create/get/update/reset/delete, manifest validation for 3.x and 4.0, Security and Sandbox OUs created and the log archive and audit accounts moved into Security, landing-zone-managed system baselines), enabled baselines (enable/update/reset/disable, OU and account targets, child accounts per OU), enabled controls (enable/update/reset/disable, child OUs), operation history for all three, and tagging. Operations complete immediately with `SUCCEEDED`; persisted.
 - **IAM Identity Center Identity Store**: 22 operations (complete). Full `identitystore` directory control plane: users, groups, and group memberships (create/describe/update/delete/list), the attribute-lookup helpers `GetUserId`/`GetGroupId`/`GetGroupMembershipId` (by `UniqueAttribute`), and `IsMemberInGroups`. Nested SCIM attribute bags round-trip verbatim; `@length`/`@range` constraints enforced. Account-partitioned and persisted.
 - **IAM Identity Center SSO Admin**: 79 operations (complete). Full `sso-admin` control plane: IAM Identity Center instances and regions, permission sets with inline/managed/customer-managed/boundary policies, account assignments and permission-set provisioning (async status settle), applications with assignments/access-scopes/authentication-methods/grants/session config, the application-provider catalogue, trusted token issuers, access-control attribute configuration, and tagging. Nested config objects round-trip verbatim; `@length`/`@range` constraints enforced. Account-partitioned and persisted.
 - **Verified Permissions**: 34 operations (complete). Full `verifiedpermissions` Cedar authorization control plane: policy stores, Cedar schemas (`PutSchema`/`GetSchema`), static and template-linked policies, policy templates, identity sources (Cognito/OIDC), policy-store aliases, and tagging. `IsAuthorized`/`IsAuthorizedWithToken`/`BatchIsAuthorized`/`BatchIsAuthorizedWithToken` compute real Cedar decisions via the official `cedar-policy` engine — policies compile into a Cedar `PolicySet` and the request is evaluated to an `ALLOW`/`DENY` with determining policies and errors. `*WithToken` resolves the principal from the JWT `sub` claim. `@length`/`@range`/enum constraints enforced. Account-partitioned and persisted.
